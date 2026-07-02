@@ -45,7 +45,7 @@ export const organization: OrganizationConfig = {
   name: "MACMAA",
   legalName: "Manningham Australian Chinese Mutual Aid Association",
   alternateName: "澳洲万年市华人互助会",
-  email: "macmaa112025@gmail.com",
+  email: "jana4957@gmail.com",
   telephone: "0451 727 631",
   address: {
     streetAddress: "293-297 Manningham Rd",

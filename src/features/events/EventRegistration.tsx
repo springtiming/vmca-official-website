@@ -28,6 +28,10 @@ import {
   calculateStripeFee,
   calculateTotalWithStripeFee,
 } from "@/lib/memberPricing";
+import {
+  getRegistrationSteps,
+  type RegistrationStep,
+} from "./registrationFlow";
 
 type PaymentMethod = "card" | "cash" | "transfer" | null;
 type MemberInfo = {
@@ -69,7 +73,7 @@ export function EventRegistration() {
   const [loadedEvent, setLoadedEvent] = useState<EventRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [step, setStep] = useState<"form" | "payment" | "success">("form");
+  const [step, setStep] = useState<RegistrationStep>("form");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(null);
   const [paymentProofPreview, setPaymentProofPreview] = useState<string | null>(
     null
@@ -298,14 +302,16 @@ export function EventRegistration() {
 
   const { totalFee, hasMemberDiscount, memberDiscountApplied, savings } =
     pricing;
+  const requiresPayment = totalFee > 0;
 
   // 保持向后兼容的 memberFee 变量
   const memberFee = loadedEvent.member_fee ?? loadedEvent.fee;
 
   // Stripe 手续费计算
-  const totalWithFee =
-    loadedEvent.fee > 0 ? calculateTotalWithStripeFee(totalFee) : 0;
-  const stripeFee = loadedEvent.fee > 0 ? calculateStripeFee(totalFee) : 0;
+  const totalWithFee = requiresPayment
+    ? calculateTotalWithStripeFee(totalFee)
+    : 0;
+  const stripeFee = requiresPayment ? calculateStripeFee(totalFee) : 0;
 
   const resetMemberVerification = () => {
     setMemberEmail("");
@@ -406,7 +412,7 @@ export function EventRegistration() {
 
   const submitRegistration = async () => {
     if (!loadedEvent) return;
-    if (loadedEvent.fee > 0 && !paymentMethod) return;
+    if (requiresPayment && !paymentMethod) return;
     setSubmitting(true);
     setSubmitError(null);
     const tickets = Number(formData.participants) || 1;
@@ -450,8 +456,8 @@ export function EventRegistration() {
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loadedEvent?.fee === 0) {
-      // 免费活动直接提交
+    if (!requiresPayment) {
+      // 免费活动或最终应付金额为 0 的报名直接提交
       await submitRegistration();
     } else {
       // 付费活动进入支付步骤
@@ -513,8 +519,8 @@ export function EventRegistration() {
   const handlePaymentConfirm = async () => {
     if (!loadedEvent) return;
 
-    if (loadedEvent.fee === 0) {
-      // 免费活动直接提交
+    if (!requiresPayment) {
+      // 免费活动或最终应付金额为 0 的报名直接提交
       await submitRegistration();
       return;
     }
@@ -553,6 +559,8 @@ export function EventRegistration() {
       color: "#EB8C3A",
     },
   ];
+  const registrationSteps = getRegistrationSteps(requiresPayment);
+  const currentStepIndex = registrationSteps.indexOf(step);
 
   return (
     <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-12">
@@ -563,32 +571,32 @@ export function EventRegistration() {
         {/* Progress Steps */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-2 w-full">
-            {["form", "payment", "success"].map((s, index) => (
+            {registrationSteps.map((s, index) => (
               <div
                 key={s}
-                className={`flex items-center ${index < 2 ? "flex-1" : ""}`}
+                className={`flex items-center ${
+                  index < registrationSteps.length - 1 ? "flex-1" : ""
+                }`}
               >
                 <div
                   className={`w-10 h-10 rounded-full flex items-center justify-center ${
                     step === s
                       ? "bg-[#2B5F9E] text-white"
-                      : index < ["form", "payment", "success"].indexOf(step)
+                      : index < currentStepIndex
                         ? "bg-[#6BA868] text-white"
                         : "bg-gray-200 text-gray-600"
                   }`}
                 >
-                  {index < ["form", "payment", "success"].indexOf(step) ? (
+                  {index < currentStepIndex ? (
                     <Check className="w-5 h-5" />
                   ) : (
                     index + 1
                   )}
                 </div>
-                {index < 2 && (
+                {index < registrationSteps.length - 1 && (
                   <div
                     className={`flex-1 h-1 mx-2 ${
-                      index < ["form", "payment", "success"].indexOf(step)
-                        ? "bg-[#6BA868]"
-                        : "bg-gray-200"
+                      index < currentStepIndex ? "bg-[#6BA868]" : "bg-gray-200"
                     }`}
                   />
                 )}
@@ -710,7 +718,9 @@ export function EventRegistration() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                   >
-                    {t("register.next")}
+                    {requiresPayment
+                      ? t("register.next")
+                      : t("register.freeConfirm")}
                   </motion.button>
                 </form>
               </div>

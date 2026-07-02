@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { recordNewsArticleView, updateNewsArticleLike } from "../supabaseApi";
+
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
+});
 
 describe("news engagement API", () => {
   beforeEach(() => {
-    vi.resetModules();
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
   });
@@ -21,7 +26,6 @@ describe("news engagement API", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const { recordNewsArticleView } = await import("../supabaseApi");
     const result = await recordNewsArticleView(
       "11111111-1111-4111-8111-111111111111"
     );
@@ -50,7 +54,6 @@ describe("news engagement API", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const { updateNewsArticleLike } = await import("../supabaseApi");
     await updateNewsArticleLike("11111111-1111-4111-8111-111111111111", true);
     await updateNewsArticleLike("11111111-1111-4111-8111-111111111111", false);
 
