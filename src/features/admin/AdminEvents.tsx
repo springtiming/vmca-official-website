@@ -122,12 +122,10 @@ const eventValidationRules: ValidationRules<EventValidationFields> = {
     required: true,
   },
   descZh: {
-    pattern: /^.{0,200}$/,
     errorType: "invalidEventDescZh",
     required: true,
   },
   descEn: {
-    pattern: /^.{0,200}$/,
     errorType: "invalidEventDescEn",
     required: true,
   },
@@ -170,14 +168,6 @@ const eventErrorMessages: ErrorMessages = {
   invalidEventTitleEn: {
     zh: "请输入英文标题（至少2个字符）",
     en: "English title must contain at least 2 characters",
-  },
-  invalidEventDescZh: {
-    zh: "请输入最多200字的中文简介",
-    en: "Chinese description must be at most 200 characters",
-  },
-  invalidEventDescEn: {
-    zh: "请输入最多200字的英文简介",
-    en: "English description must be at most 200 characters",
   },
   invalidEventDate: {
     zh: "请选择活动日期",
